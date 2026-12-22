@@ -1,48 +1,53 @@
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from typing import List
 
-# Создаем приложение с описанием для Swagger
-app = FastAPI(
-    title="Book API",
-    description="Практическое задание: глобальная переменная book",
-    version="1.0.0"
-)
+app = FastAPI()
 
-# 1. Глобальная переменная
-book: str = "это я"
+categories = []
+next_id = 1
 
 
-# Модель запроса: принимает JSON с обязательным строковым полем book
-class BookRequest(BaseModel):
-    book: str = Field(
-        ...,
-        description="Название любимой книги",
-        examples=["Мастер и Маргарита"]
-    )
+class Category(BaseModel):
+    id: int
+    name: str
 
 
-# 2. POST эндпоинт: принимает JSON и записывает книгу в глобальную переменную
-@app.post("/book", summary="Сохранить любимую книгу")
-def set_book(request: BookRequest):
-    """
-    Принимает JSON вида `{"book": "Название книги"}`
-    и сохраняет значение в глобальную переменную `book`.
-    """
-    global book
-    book = request.book
-    return {
-        "status": "success",
-        "message": f"Книга '{book}' успешно сохранена"
-    }
+class CategoryCreate(BaseModel):
+    name: str
 
 
-# 3. GET эндпоинт: возвращает строку с текущей книгой
-@app.get("/book", summary="Получить любимую книгу")
-def get_book():
-    """
-    Возвращает строку: `Любимая книга: <book>`
-    """
-    return f"Любимая книга: {book}"
+class CategoryUpdate(BaseModel):
+    name: str
 
 
-а теперь я
+@app.post("/categories", response_model=Category)
+def create_category(data: CategoryCreate):
+    global next_id
+    category = Category(id=next_id, name=data.name)
+    next_id += 1
+    categories.append(category)
+    return category
+
+
+@app.get("/categories", response_model=List[Category])
+def get_categories():
+    return categories
+
+
+@app.patch("/categories/{category_id}", response_model=Category)
+def update_category(category_id: int, data: CategoryUpdate):
+    for category in categories:
+        if category.id == category_id:
+            category.name = data.name
+            return category
+    raise HTTPException(status_code=404, detail="Category not found")
+
+
+@app.delete("/categories/{category_id}")
+def delete_category(category_id: int):
+    for category in categories:
+        if category.id == category_id:
+            categories.remove(category)
+            return {"message": "Deleted"}
+    raise HTTPException(status_code=404, detail="Category not found")
