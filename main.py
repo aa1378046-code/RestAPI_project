@@ -6,8 +6,8 @@ from database import engine, get_db
 from models import Base, CategoryDB
 from schemas import Category, CategoryCreate, CategoryUpdate
 
-# Создаём таблицы при старте (если их нет)
-Base.metadata.create_all(bind=engine)
+
+# Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Categories API")
 
