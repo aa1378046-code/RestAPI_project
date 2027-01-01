@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -10,6 +10,20 @@ from schemas import Category, CategoryCreate, CategoryUpdate
 # Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Categories API")
+request_count = 0
+
+
+@app.middleware("http")
+async def count_requests_middleware(request: Request, call_next):
+    global request_count
+    request_count += 1
+    response = await call_next(request)
+    response.headers["X-Request-Number"] = str(request_count)
+    return response
+
+
+
+
 
 
 @app.post("/categories", response_model=Category)
